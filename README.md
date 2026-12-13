@@ -20,3 +20,9 @@ Biểu tượng dịch vụ được lấy từ Simple Icons v13. Tên và nhãn
 ## FreeSDM
 
 Đặt MAYGO_CONFIG_KEY là chuỗi hex ngẫu nhiên 32 byte (64 ký tự) trong biến nhạy cảm của Vercel. Giữ ổn định khóa này giữa các lần triển khai. Admin nhập mã đại lý tại /admin#supplier. Khóa lưu trong cơ sở dữ liệu được ưu tiên hơn FREESDM_BUYER_KEY. Xóa khóa đã lưu không thu hồi mã tại nhà cung cấp.
+
+## CRUD quản trị
+- Sản phẩm: thêm, xem, sửa, ẩn/hiện, xóa. Xóa sản phẩm gỡ mục đó khỏi giỏ nhưng giữ nguyên ảnh chụp nội dung đơn mẫu cũ.
+- Đơn mẫu: tạo cho khách đã có tài khoản, xem, chỉnh nội dung/trạng thái, xóa có xác nhận. Không gọi nhà cung cấp hay thu tiền.
+- Khách hàng: xem và sửa tên. Thêm/gỡ tài khoản qua Supabase Auth Admin API; cần cấu hình bí mật máy chủ `MAYGO_CUSTOMER_ADMIN_KEY` của đúng dự án Supabase. Không dùng khóa này ở frontend hoặc commit vào Git. Không được phép xóa quản trị viên hay khách còn đơn mẫu. Gỡ tài khoản là thao tác không thể khôi phục bằng giao diện.
+- Áp dụng migration `202612130004_admin_crud.sql` trước khi triển khai frontend. Chạy `npm run test:admin` để kiểm tra CRUD, tài khoản không phải admin và chặn dữ liệu đã thay đổi.

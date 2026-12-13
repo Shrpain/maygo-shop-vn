@@ -13,7 +13,7 @@ window.adminViews.products=async(root,{db,notify})=>{
  #goods .namecell,#goods .actions,#goods .dialog-actions{display:flex;gap:8px;align-items:center}
  #goods .namecell{min-width:180px;max-width:340px;white-space:normal;overflow-wrap:anywhere;font-weight:600}
  #goods .namecell i{flex:none;width:28px;height:28px}
- #goods .actions button{min-height:40px;white-space:nowrap;padding:8px 12px}
+ #goods .actions{flex-wrap:wrap} #goods .actions button{min-height:40px;white-space:nowrap;padding:8px 12px}
  #goods dialog{width:min(460px,94vw);max-height:90dvh;overflow:auto;padding:24px;border:0;border-radius:18px;color:inherit;background:white;margin:auto}
  #goods dialog::backdrop{background:#18152a77}
  #goods dialog h2{margin:0 0 18px}
@@ -93,6 +93,17 @@ window.adminViews.products=async(root,{db,notify})=>{
  toggle.disabled=true
  await write({active:!row.active},row)
  toggle.disabled=false
+ }
+ const remove=text(actions,'button','Xóa','secondary')
+ remove.onclick=async()=>{
+   if(busy||!window.confirm('Xóa '+row.name+' khỏi cửa hàng và các giỏ hàng? Đơn mẫu cũ không đổi.'))return
+   busy=remove.disabled=true
+   try{
+     const {data,error}=await db.rpc('maygo_admin_product_delete',{p_id:row.id})
+     if(error||data!==true)throw Error()
+     rows.splice(rows.indexOf(row),1);draw();notify('Đã xóa sản phẩm.')
+   }catch{notify('Chưa xóa được sản phẩm.')}
+   finally{busy=remove.disabled=false}
  }
  }
  }
