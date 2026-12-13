@@ -2,6 +2,7 @@
 const byId=id=>document.getElementById(id)
 const paths={
  overview:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+ categories:'M3 5h18v4H3zM3 11h18v4H3zM3 17h18v3H3z',
  products:'m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5',
  orders:'M4 3h16v19l-4-2-4 2-4-2-4 2zM8 8h8M8 12h8M8 16h4',
  users:'M15 21v-2a6 5 0 0 0-12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M16 4a4 4 0 0 1 0 7m2 4q4 1 4 6',
@@ -32,7 +33,7 @@ const fmt=value=>Number(value??0).toLocaleString('vi-VN')
 window.adminViews.overview=async(root,{db})=>{
  const {data,error}=await db.rpc('maygo_overview')
  if(error||!data)throw new Error()
- root.innerHTML='<div class="metrics"></div><section class="card" aria-label="Thao tác quản trị"><div class="toolbar admin-shortcuts"><a class="primary" href="#products?add=1">Thêm sản phẩm</a><a class="secondary" href="#orders?add=1">Tạo đơn mẫu</a><a class="secondary" href="#users?add=1">Thêm khách hàng</a></div><p class="muted">Chọn tab hoặc bấm Chi tiết để xem hồ sơ; các nút Sửa và Xóa nằm cạnh từng dòng có thể quản lý.</p></section><section class="card"><div class="row-between"><h2>Đơn mẫu gần đây</h2><a href="#orders">Xem tất cả</a></div><div class="table-wrap"><table class="recent"><thead><tr><th>Khách hàng</th><th>Mã đơn</th><th>Ngày lưu</th><th>Trạng thái</th></tr></thead><tbody></tbody></table></div></section>'
+ root.innerHTML='<div class="metrics"></div><section class="card" aria-label="Thao tác quản trị"><div class="toolbar admin-shortcuts"><a class="secondary" href="#categories?add=1">Thêm danh mục</a><a class="primary" href="#products?add=1">Thêm sản phẩm</a><a class="secondary" href="#orders?add=1">Tạo đơn mẫu</a><a class="secondary" href="#users?add=1">Thêm khách hàng</a></div><p class="muted">Chọn tab hoặc bấm Chi tiết để xem hồ sơ; các nút Sửa và Xóa nằm cạnh từng dòng có thể quản lý.</p></section><section class="card"><div class="row-between"><h2>Đơn mẫu gần đây</h2><a href="#orders">Xem tất cả</a></div><div class="table-wrap"><table class="recent"><thead><tr><th>Khách hàng</th><th>Mã đơn</th><th>Ngày lưu</th><th>Trạng thái</th></tr></thead><tbody></tbody></table></div></section>'
  const metrics=root.querySelector('.metrics')
  for(const [key,title,href] of [['users','Người dùng','users'],['products','Sản phẩm','products'],['orders','Đơn mẫu','orders'],['pending','Chờ xem','orders?status=pending']]){
  const link=document.createElement('a')

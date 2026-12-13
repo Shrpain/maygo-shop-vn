@@ -1,5 +1,7 @@
 window.adminViews.products=async(root,{db,notify})=>{
- const categories=['Tất cả danh mục','Giải trí','Công việc','Thiết kế','Học tập']
+ const {data:categoryRows,error:categoryError}=await db.from('categories').select('id,name,sort_order').order('sort_order').order('id')
+ if(categoryError||!Array.isArray(categoryRows))throw Error('Chưa tải được danh mục.')
+ const categories=new Map(categoryRows.map(c=>[c.id,c.name]))
  const icons={netflix:'Netflix',spotify:'Spotify',openai:'OpenAI',canva:'Canva',youtube:'YouTube',duolingo:'Duolingo',grammarly:'Grammarly',notion:'Notion'}
  const tones={netflix:'#dc1919',spotify:'#159447',openai:'#098875',canva:'#5451ce',youtube:'#ee2020',duolingo:'#57a800',grammarly:'#07856d',notion:'#222'}
  const money=n=>n.toLocaleString('vi-VN')+'đ'
@@ -49,7 +51,8 @@ window.adminViews.products=async(root,{db,notify})=>{
  const get=s=>root.querySelector(s)
  const input=get('.toolbar input'),[group,state]=root.querySelectorAll('.toolbar select'),list=get('tbody')
  const dialog=get('dialog'),form=get('form'),f=form.elements,submit=get('[type=submit]'),cancel=get('dialog button'),alertBox=get('[role=alert]')
- categories.forEach((c,i)=>{group.add(new Option(c,i));if(i)f.category.add(new Option(c,i))})
+ group.add(new Option('Tất cả danh mục',0))
+ categories.forEach((name,id)=>{group.add(new Option(name,id));f.category.add(new Option(name,id))})
  for(const [key,value] of Object.entries(icons))f.icon.add(new Option(value,key))
  const text=(parent,tag,value,cls='')=>{
  const n=document.createElement(tag);n.className=cls;n.textContent=value;parent.append(n);return n
@@ -60,7 +63,7 @@ window.adminViews.products=async(root,{db,notify})=>{
  selected=row
  get('dialog h2').textContent=row?'Sửa sản phẩm':'Thêm sản phẩm'
  f.namedItem('name').value=row?.name||''
- f.category.value=row?.category||1
+ f.category.value=row?.category??categoryRows[0]?.id??''
  f.icon.value=row?.icon||'notion'
  f.price.value=row?.price??''
  f.months.value=row?.months||1
@@ -80,7 +83,7 @@ window.adminViews.products=async(root,{db,notify})=>{
  const badge=text(title,'i','')
  badge.style.cssText='mask:url(/'+icon+'.svg) center/contain no-repeat;background:'+tones[icon]
  text(title,'span',row.name)
- tr.insertCell().textContent=categories[row.category]+' · '+row.months+' tháng'
+ tr.insertCell().textContent=(categories.get(row.category)||'Chưa rõ danh mục')+' · '+row.months+' tháng'
  tr.insertCell().textContent=money(row.price)
  const status=text(tr.insertCell(),'span',row.active?'Đang bán':'Đã ẩn','badge')
  status.style.cssText=row.active?'background:#e1f8ed;color:#096142':'background:#ebeef6;color:#535571'
@@ -128,7 +131,8 @@ window.adminViews.products=async(root,{db,notify})=>{
  else notify(message)
  }finally{busy=false;submit.disabled=cancel.disabled=false}
  }
- get('[data-create]').onclick=()=>edit(null)
+ get('[data-create]').disabled=!categoryRows.length
+ get('[data-create]').onclick=()=>{if(categoryRows.length)edit(null)}
  cancel.onclick=()=>dialog.close()
  dialog.oncancel=e=>{if(busy)e.preventDefault()}
  form.onsubmit=e=>{
@@ -139,5 +143,5 @@ window.adminViews.products=async(root,{db,notify})=>{
  }
  input.oninput=group.onchange=state.onchange=draw
  draw()
- if(new URLSearchParams(location.hash.split('?')[1]).get('add')==='1')edit(null)
+ if(new URLSearchParams(location.hash.split('?')[1]).get('add')==='1'&&categoryRows.length)edit(null)
 }
