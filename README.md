@@ -24,5 +24,5 @@ Biểu tượng dịch vụ được lấy từ Simple Icons v13. Tên và nhãn
 ## CRUD quản trị
 - Sản phẩm: thêm, xem, sửa, ẩn/hiện, xóa. Xóa sản phẩm gỡ mục đó khỏi giỏ nhưng giữ nguyên ảnh chụp nội dung đơn mẫu cũ.
 - Đơn mẫu: tạo cho khách đã có tài khoản, xem, chỉnh nội dung/trạng thái, xóa có xác nhận. Không gọi nhà cung cấp hay thu tiền.
-- Khách hàng: xem và sửa tên. Thêm/gỡ tài khoản qua Supabase Auth Admin API; cần cấu hình bí mật máy chủ `MAYGO_CUSTOMER_ADMIN_KEY` của đúng dự án Supabase. Không dùng khóa này ở frontend hoặc commit vào Git. Không được phép xóa quản trị viên hay khách còn đơn mẫu. Gỡ tài khoản là thao tác không thể khôi phục bằng giao diện.
+- Khách hàng: xem và sửa tên. Thêm/gỡ tài khoản qua Supabase Auth Admin API; chạy qua Supabase Edge Function `maygo-customers`, sử dụng khóa quản trị do Supabase cấp sẵn trong môi trường hàm; Vercel chỉ chuyển JWT của người dùng. Giữ xác minh JWT ở gateway. Không được phép xóa quản trị viên hay khách còn đơn mẫu. Gỡ tài khoản là thao tác không thể khôi phục bằng giao diện.
 - Áp dụng migration `202612130004_admin_crud.sql` trước khi triển khai frontend. Chạy `npm run test:admin` để kiểm tra CRUD, tài khoản không phải admin và chặn dữ liệu đã thay đổi.
