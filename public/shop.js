@@ -36,7 +36,10 @@ function cart(){
 let total=0,lines=[]
 let html=Object.entries(items).map(([i,v])=>{const {name:n,price:p,months:m}=products.get(i);total+=p*v;lines.push(n+' ('+m+' tháng) × '+v+' — '+money(p*v));return `<div class="row"><div style="overflow-wrap:anywhere;min-width:0">${escapeHtml(n)}<br><small>${m} tháng · ${money(p*v)}</small></div><div class="row"><button aria-label="Giảm" onclick="change(${i},-1)">−</button>${v}<button aria-label="Tăng" ${v>=999?'disabled':''} onclick="change(${i},1)">+</button></div></div>`}).join('')
 show('Giỏ hàng',total?html+'<div class="row">Tổng cộng<strong>'+money(total)+'</strong></div><button class="purple" id="order">Xem lại đơn hàng</button>':'<p>Giỏ hàng đang trống.</p><button class="purple" onclick="box.close()">Tiếp tục mua sắm</button>')
-if(total)document.querySelector('#order').onclick=()=>show('Đơn hàng mẫu','<textarea readonly id="summary">'+escapeHtml(lines.join('\n'))+'\nTổng cộng '+money(total)+'</textarea><p>Bản thử nghiệm chưa gửi đơn hoặc thu tiền. Bạn có thể lưu nội dung đơn bằng cách sao chép.</p><button class="purple" onclick="copyOrder(this)">Sao chép đơn</button><button onclick="saveDemo(this)">Lưu đơn mẫu</button><button onclick="cart()">Chỉnh sửa giỏ hàng</button>')
+if(total)document.querySelector('#order').onclick=()=>{
+if(!account?.user){sessionStorage.setItem('resumeOrder',JSON.stringify({cart:items,time:Date.now()}));location.href='/login';return}
+show('Đơn hàng mẫu','<textarea readonly id="summary">'+escapeHtml(lines.join('\n'))+'\nTổng cộng '+money(total)+'</textarea><p>Bản thử nghiệm chưa gửi đơn hoặc thu tiền. Bạn có thể lưu nội dung đơn bằng cách sao chép.</p><button class="purple" onclick="copyOrder(this)">Sao chép đơn</button><button onclick="saveDemo(this)">Lưu đơn mẫu</button><button onclick="cart()">Chỉnh sửa giỏ hàng</button>')
+}
 }
 async function copyOrder(b){summary.select();try{await navigator.clipboard.writeText(summary.value);b.textContent='Đã sao chép'}catch{b.textContent='Chọn Sao chép trên thiết bị'}}
 function help(){show('Hướng dẫn','<p>Chọn danh mục hoặc tìm tên dịch vụ. Nhấn biểu tượng túi trên gói bạn thích để thêm vào giỏ.</p><p>Dùng nút + và − để chỉnh số lượng. Chọn “Xem lại đơn hàng” để sao chép đơn mẫu.</p><p>Các gói minh họa dành cho tài khoản cá nhân của bạn. Không cung cấp mật khẩu hoặc mã OTP.</p>')}
