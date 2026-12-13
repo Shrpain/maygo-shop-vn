@@ -1,0 +1,15 @@
+create table public.profiles ( user_id uuid primary key default auth.uid() references auth.users(id) on delete cascade, name text not null check(length(trim(name)) between 1 and 50), created_at timestamptz not null default now());
+alter table public.profiles enable row level security;
+revoke all on public.profiles from anon,authenticated;
+grant select, insert , update on public.profiles to authenticated;
+create policy own_rows on public.profiles for all to authenticated using ((select auth.uid())=user_id) with check ((select auth.uid())=user_id);
+create table public.carts ( user_id uuid primary key default auth.uid() references auth.users(id) on delete cascade, items jsonb not null check(jsonb_typeof(items)='object' and octet_length(items::text)<5000), created_at timestamptz not null default now());
+alter table public.carts enable row level security;
+revoke all on public.carts from anon,authenticated;
+grant select, insert , update on public.carts to authenticated;
+create policy own_rows on public.carts for all to authenticated using ((select auth.uid())=user_id) with check ((select auth.uid())=user_id);
+create table public.orders (id uuid primary key default gen_random_uuid(), user_id uuid not null default auth.uid() references auth.users(id) on delete cascade, items jsonb not null check(jsonb_typeof(items)='object' and octet_length(items::text)<5000), created_at timestamptz not null default now());
+alter table public.orders enable row level security;
+revoke all on public.orders from anon,authenticated;
+grant select, insert  on public.orders to authenticated;
+create policy own_rows on public.orders for all to authenticated using ((select auth.uid())=user_id) with check ((select auth.uid())=user_id);create index orders_owner on public.orders(user_id,created_at desc);

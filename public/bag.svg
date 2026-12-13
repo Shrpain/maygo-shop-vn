@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 510 300">
+<defs>
+<linearGradient id="a" x2=".7" y2="1"><stop stop-color="#e3cbff"/><stop offset=".28" stop-color="#a77aff"/><stop offset=".8" stop-color="#7140f5"/><stop offset="1" stop-color="#5221cd"/></linearGradient>
+<linearGradient id="b"><stop stop-color="#5020c8"/><stop offset="1" stop-color="#9563ff"/></linearGradient>
+<filter id="s" x="-60%" y="-60%" width="220%" height="240%"><feDropShadow dy="10" stdDeviation="8" flood-color="#4722ae" flood-opacity=".26"/></filter>
+<path id="star" d="M0 -23 Q4 -4 19 0 Q4 4 0 23 Q-4 4 -19 0 Q-4 -4 0 -23" fill="#ffbc31" stroke="#ffda69" stroke-width="3"/>
+</defs>
+<ellipse cx="261" cy="159" rx="234" ry="79" fill="none" stroke="white" stroke-width="2" transform="rotate(-17 261 159)"/>
+<g transform="rotate(-9 260 160)" filter="url(#s)">
+<path fill="url(#b)" d="M299 81L358 91Q370 93 370 110L381 235Q382 250 366 253L322 261Z"/>
+<path fill="url(#a)" stroke="#bd94ff" stroke-width="2" d="M163 98Q165 83 181 83H324Q341 83 341 101L346 242Q346 261 326 261H168Q147 261 149 239Z"/>
+<path d="M209 113V78C209 14 298 14 298 78V113" stroke="#5627c2" stroke-width="18" fill="none" stroke-linecap="round"/>
+<path d="M207 109V74C207 10 296 10 296 74V109" stroke="#fffaff" stroke-width="14" fill="none" stroke-linecap="round"/>
+<path d="M212 165v8m74-8v8m-55 13q17 24 36 0" fill="none" stroke="white" stroke-width="10" stroke-linecap="round"/>
+</g>
+<use href="#star" x="104" y="137"/><use href="#star" x="389" y="62"/><use href="#star" transform="translate(400 247) scale(.65)"/>
+</svg>

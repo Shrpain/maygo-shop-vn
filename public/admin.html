@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quản trị • MâyGo</title>
+<link rel="stylesheet" href="/admin.css">
+</head>
+<body>
+<div id="gate" role="status">Đang kiểm tra quyền quản trị…</div>
+<div id="consoleApp" hidden>
+<header><div class="wrap topbar">
+<a href="/" class="brand" aria-label="MâyGo"><svg viewBox="0 0 40 40"><path fill="#693df0" d="M10 34A10 10 0 0 1 9 14A12 12 0 0 1 32 16A9 9 0 0 1 31 34Z"/><path d="M14 22q6 10 12 0" stroke="white" stroke-width="3" fill="none" stroke-linecap="round"/></svg>Mây<span>Go</span></a>
+<span class="badge">Quản trị</span>
+<a href="/" class="store" aria-label="Về cửa hàng" data-icon="store"><span>Về cửa hàng</span></a>
+<a href="/account" aria-label="Hồ sơ và đăng xuất" data-icon="user"><span>Hồ sơ</span></a>
+<button type="button" id="logout" aria-label="Đăng xuất" data-icon="exit"><span>Đăng xuất</span></button>
+</div></header>
+<div class="wrap layout">
+<nav aria-label="Quản trị">
+<a href="#overview" data-icon="overview">Tổng quan</a>
+<a href="#products" data-icon="products">Sản phẩm</a>
+<a href="#orders" data-icon="orders">Đơn mẫu</a>
+<a href="#users" data-icon="users">Người dùng</a>
+<a href="#supplier" data-icon="supplier">Kho FreeSDM</a>
+</nav>
+<main><div class="heading"><h1 id="title"></h1><button id="reload" class="secondary" data-icon="reload">Làm mới</button></div><div id="content"></div></main>
+</div></div>
+<div role="status" id="toast" hidden></div>
+<script src="/supabase.js"></script><script src="/client.js"></script>
+<script>window.adminViews={}</script>
+<script src="/admin-products.js"></script><script src="/admin-orders.js"></script><script src="/admin-users.js"></script><script src="/admin.js"></script>
+</body></html>

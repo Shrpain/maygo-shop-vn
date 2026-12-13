@@ -1,0 +1,18 @@
+# MâyGo
+
+Cửa hàng tiếng Việt và bảng quản trị. Giao diện trong `public/`, hàm Vercel trong `api/`, dữ liệu và xác thực dùng Supabase. Đơn mẫu không thu tiền hoặc tự động giao hàng.
+
+## Chạy và kiểm thử
+
+Dùng Node.js 24 trên Linux. Chạy `npm ci`, sau đó `npm test`. Bộ kiểm thử giao diện dùng Chromium tại `/usr/bin/chromium` với dữ liệu giả lập. Lệnh `npm run build` sao chép thư viện Supabase vào thư mục tĩnh.
+
+## Triển khai
+
+- Dùng Vercel với Framework Preset Other, Build Command `npm run build` và Output Directory `public`.
+- Khai báo biến theo `.env.example` trên Vercel. Chỉ dùng publishable key cho trình duyệt. Khóa FreeSDM tùy chọn, chỉ lưu trong môi trường máy chủ.
+- Khi tạo cơ sở dữ liệu mới, áp dụng hai tệp SQL trong `supabase/migrations` theo thứ tự. Dự án MâyGo hiện tại đã áp dụng các bảng và hàm này.
+- Với dự án mới, tạo người dùng qua Supabase Auth. Gán UUID đã xác minh vào `maygo_private.managers(id, alias)` bằng kết nối quản trị và cấu hình cùng UUID trong `MAYGO_ADMIN_ID` hoặc `MAYGO_SECOND_ADMIN_ID`. Không cấp quyền quản trị dựa trên tên hiển thị.
+- Khi đổi tên miền, cập nhật Site URL, Redirect URLs của Supabase và `redirectTo` trong `public/account.js`. Khi đổi tài khoản nội bộ, đồng bộ ánh xạ tên đăng nhập trong `public/account.js` và `public/dashboard.js`.
+- Các trang chính gồm `/`, `/login`, `/register`, `/account` và `/admin`. Kiểm tra quyền quản trị ở cả Supabase và API sau triển khai.
+
+Biểu tượng dịch vụ được lấy từ Simple Icons v13. Tên và nhãn hiệu thuộc chủ sở hữu tương ứng.

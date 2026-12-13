@@ -1,0 +1,172 @@
+window.adminViews.users = async (root, { db, user, notify }) => {
+  const el = (tag, text, css) => {
+    const node = document.createElement(tag)
+    if (text != null) node.textContent = text
+    if (css) node.className = css
+    return node
+  }
+  const button = (label, action, css = 'secondary') => {
+    const node = el('button', label, css)
+    node.type = 'button'
+    node.onclick = action
+    return node
+  }
+  const date = value => {
+    const d = new Date(value)
+    return value && Number.isFinite(d.getTime()) ? d.toLocaleDateString('vi-VN') : '—'
+  }
+  const internal = row => row.admin && (row.email === 'admin@admin.com' || /^maygo\.admin\.[a-f0-9]+@example\.com$/i.test(row.email))
+  const address = row => internal(row) ? 'admin@admin.com' : row.email || 'Chưa có email'
+  const status = row => internal(row) ? 'Nội bộ' : row.confirmed ? 'Đã xác nhận' : 'Chưa xác nhận'
+  const role = row => row.admin ? 'Quản trị viên' : 'Khách hàng'
+  const display = row => row.name || 'Chưa đặt tên'
+  const host = el('section', null, 'card')
+  root.replaceChildren(host)
+  host.innerHTML = `
+    <style>
+      .mg-person{display:flex;align-items:center;gap:12px}
+      .mg-person strong,.mg-person small{display:block;max-width:300px;white-space:normal;overflow-wrap:anywhere}
+      .mg-initial{background:#eeeaff;color:#633be2;border-radius:50%;width:38px;height:38px;display:grid;place-items:center;font-weight:700;flex:none}
+      .mg-userbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+      .mg-userbar input{width:auto;flex:1 1 230px;min-width:0}
+      .mg-userpages{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px}
+      .mg-userdetail{max-width:min(460px,92vw);width:100%;overflow-wrap:anywhere}
+      .mg-userdetail dl{display:grid;grid-template-columns:auto 1fr;gap:14px;font-size:15px}
+      .mg-userdetail dd{margin:0;text-align:right}
+      .mg-userdetail input{width:100%;display:block;margin-top:8px}
+      .mg-userdetail h2{margin-top:0}
+      .mg-userdetail [role=alert]{color:#ab2345}
+      .mg-userpages>div{display:flex;gap:8px}
+      @media(max-width:650px){.mg-person small,.mg-person strong{max-width:165px}.mg-userbar input{flex-basis:100%}}
+    </style>
+    <form class="toolbar mg-userbar" role="search">
+      <input type="search" autocomplete="off" placeholder="Tìm theo tên hoặc email" aria-label="Tìm theo tên hoặc email" maxlength="254">
+      <button type="submit" class="primary">Tìm kiếm</button>
+      <button type="reset" class="secondary">Xóa lọc</button>
+    </form>
+    <div role="status" aria-live="polite" class="muted"></div>
+    <div class="table-wrap" style="overflow-x:auto"><table aria-label="Danh sách người dùng">
+      <thead><tr><th>Người dùng</th><th>Vai trò</th><th>Email</th><th>Đơn mẫu</th><th>Ngày tạo</th><th>Thao tác</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <div class="mg-userpages"></div>
+    <dialog aria-labelledby="mg-user-title" class="mg-userdetail"></dialog>`
+  const find = selector => host.querySelector(selector)
+  const form = find('form'), search = find('input'), message = find('[role=status]')
+  const rows = find('tbody'), pages = find('.mg-userpages'), dialog = find('dialog')
+  const limit = 20
+  let query = '', offset = 0, serial = 0, timer
+  function details(row) {
+    const title = el('h2', 'Chi tiết tài khoản')
+    title.id = 'mg-user-title'
+    const facts = el('dl')
+    const pairs = [['Tên hiển thị', display(row)], ['Đăng nhập', address(row)], ['Vai trò', role(row)], ['Xác thực', status(row)], ['Ngày tạo', date(row.created_at)], ['Đơn mẫu', row.orders ?? 0]]
+    for (const [label, value] of pairs) facts.append(el('dt', label, 'muted'), el('dd', value))
+    const editor = el('form')
+    const close = button('Đóng', () => dialog.close())
+    const controls = el('div', null, 'mg-userpages')
+    controls.append(close)
+    dialog.replaceChildren(title, facts, editor)
+    dialog.oncancel = null
+    if (!row.admin && row.id !== user.id) {
+      const label = el('label', 'Tên hiển thị mới')
+      const field = el('input')
+      field.required = true
+      field.maxLength = 50
+      field.value = row.name || ''
+      label.append(field)
+      const submit = el('button', 'Lưu thay đổi', 'primary')
+      submit.type = 'submit'
+      submit.disabled = true
+      controls.append(submit)
+      const alert = el('p')
+      alert.setAttribute('role', 'alert')
+      editor.append(label, alert)
+      field.oninput = () => {
+        alert.textContent = ''
+        submit.disabled = !field.value.trim() || field.value.trim() === (row.name || '')
+      }
+      editor.onsubmit = async event => {
+        event.preventDefault()
+        const name = field.value.trim()
+        if (!name || submit.disabled || name.length > 50) return
+        submit.disabled = close.disabled = field.disabled = true
+        submit.textContent = 'Đang lưu…'
+        dialog.oncancel = e => e.preventDefault()
+        try {
+          const { data, error } = await db.rpc('maygo_user_name', { p_id: row.id, p_name: name })
+          if (error || data !== true) throw Error()
+          dialog.close()
+          if (!root.contains(host)) return
+          notify('Đã cập nhật tên hiển thị.')
+          await load()
+        } catch {
+          alert.textContent = 'Chưa lưu được tên. Hãy thử lại.'
+        } finally {
+          dialog.oncancel = null
+          submit.disabled = close.disabled = field.disabled = false
+          submit.textContent = 'Lưu thay đổi'
+        }
+      }
+    }
+    editor.append(controls)
+    dialog.showModal()
+  }
+  function render(row) {
+    const tr = el('tr'), person = el('div', null, 'mg-person'), info = el('div')
+    info.append(el('strong', display(row)), el('small', address(row), 'muted'))
+    const letter = Array.from((row.name || row.email || '?').trim())[0] || '?'
+    person.append(el('span', letter.toUpperCase(), 'mg-initial'), info)
+    const open = button('Chi tiết', () => details(row))
+    open.setAttribute('aria-label', 'Chi tiết ' + address(row))
+    for (const item of [person, el('span', role(row), row.admin ? 'badge' : ''), status(row), row.orders ?? 0, date(row.created_at), open]) {
+      const td = el('td')
+      td.append(item)
+      tr.append(td)
+    }
+    rows.append(tr)
+  }
+  async function load() {
+    const current = ++serial
+    message.textContent = 'Đang tải người dùng…'
+    rows.replaceChildren()
+    pages.replaceChildren()
+    try {
+      const { data, error } = await db.rpc('maygo_users', { p_search: query, p_offset: offset })
+      if (current !== serial || !root.contains(host)) return
+      if (error || !Array.isArray(data?.rows)) throw Error()
+      const total = Number(data.total)
+      if (!data.rows.length && offset > 0) {
+        offset = 0
+        return load()
+      }
+      message.textContent = total ? '' : query ? 'Không tìm thấy người dùng phù hợp.' : 'Chưa có người dùng.'
+      data.rows.forEach(render)
+      if (!total) return
+      pages.append(el('span', (offset + 1) + '–' + (offset + data.rows.length) + ' trong ' + total + ' người dùng', 'muted'))
+      if (total <= limit) return
+      const nav = el('div')
+      const prev = button('Trang trước', () => { offset -= limit; load() })
+      const next = button('Trang sau', () => { offset += limit; load() })
+      prev.disabled = !offset
+      next.disabled = offset + limit >= total
+      nav.append(prev, next)
+      pages.append(nav)
+    } catch {
+      if (current !== serial || !root.contains(host)) return
+      message.textContent = 'Không tải được danh sách người dùng. '
+      message.append(button('Thử lại', load))
+    }
+  }
+  function filter() {
+    clearTimeout(timer)
+    if (!root.contains(host)) return
+    query = search.value.trim()
+    offset = 0
+    load()
+  }
+  form.onsubmit = e => { e.preventDefault(); filter() }
+  form.onreset = e => { e.preventDefault(); search.value = ''; filter(); search.focus() }
+  search.oninput = () => { clearTimeout(timer); timer = setTimeout(filter, 320) }
+  await load()
+}
