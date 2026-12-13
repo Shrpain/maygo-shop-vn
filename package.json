@@ -7,7 +7,7 @@
     "build": "cp node_modules/@supabase/supabase-js/dist/umd/supabase.js public/supabase.js",
     "test": "node supplier-test.cjs && node test.cjs && node auth-test.cjs && node callback-test.cjs && node mail-limit-test.cjs && node buttons.cjs",
     "pretest": "npm run build",
-    "test:admin": "node admin-customers-test.cjs && node admin-crud-db-test.cjs && node admin-mobile-test.cjs"
+    "test:admin": "node admin-customers-test.cjs && node admin-crud-db-test.cjs && node admin-mobile-test.cjs && node admin-users-ui-test.cjs"
   },
   "name": "maygo-shop-vn",
   "devDependencies": {

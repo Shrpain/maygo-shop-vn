@@ -123,7 +123,7 @@ window.adminViews.supplier=async(root,{db,user,go,notify})=>{
  await request('GET')
 }
 ready.then(async({db,user,go,isAdmin})=>{
- if(!user){go('/login');return}
+ if(!user){go(location.hash.startsWith('#users')?'/login?admin=users':'/login');return}
  if(!await isAdmin()){go('/account');return}
  byId('gate').hidden=true
  byId('consoleApp').hidden=false

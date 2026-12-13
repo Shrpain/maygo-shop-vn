@@ -55,7 +55,8 @@ window.adminViews.users = async (root, { db, user, notify }) => {
     <dialog aria-labelledby="mg-user-title" class="mg-userdetail"></dialog>`
   const find = selector => host.querySelector(selector)
   const form = find('form'), search = find('input'), message = find('[role=status]')
-  const rows = find('tbody'), pages = find('.mg-userpages'), dialog = find('dialog')
+  const rows = find('tbody'), pages = find('.mg-userpages'), dialog = find('dialog'), table = find('.table-wrap')
+  const capabilityStatus=find('#customer-capability')
   const limit = 20
   let accountWrites=false
   let query = '', offset = 0, serial = 0, timer
@@ -85,6 +86,8 @@ window.adminViews.users = async (root, { db, user, notify }) => {
   }
   const addCustomer=find('[data-add-customer]')
   addCustomer.disabled=true
+  capabilityStatus.hidden=false
+  capabilityStatus.textContent='Đang kiểm tra quyền thêm và xóa tài khoản…'
   addCustomer.onclick=()=>formDialog('Thêm khách hàng',
     '<label>Tên hiển thị<input name="name" maxlength="50" required></label><label>Email<input name="email" type="email" maxlength="254" autocomplete="off" required></label><label>Mật khẩu tạm<input name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></label><p class="muted">Không gửi thư tự động. Chỉ tạo cho khách đồng ý và chia sẻ mật khẩu qua kênh an toàn.</p>',
     async f=>{await call('POST',{name:f.namedItem('name').value,email:f.email.value,password:f.password.value});notify('Đã tạo tài khoản khách hàng.')})
@@ -165,8 +168,8 @@ window.adminViews.users = async (root, { db, user, notify }) => {
     if(editable){
       const remove=button('Xóa',()=>removeCustomer(row))
       remove.setAttribute('aria-label','Xóa '+address(row))
-      remove.disabled=!accountWrites||Number(row.orders)>0
-      if(remove.disabled)remove.title=Number(row.orders)>0?'Khách còn đơn mẫu':'Máy chủ chưa bật quyền tạo và xóa tài khoản'
+      remove.dataset.customerDelete=Number(row.orders)>0?'orders':'available'
+      updateDeleteButton(remove)
       actions.append(remove)
     }
     for (const item of [person, el('span', role(row), row.admin ? 'badge' : ''), status(row), row.orders ?? 0, date(row.created_at), actions]) {
@@ -178,7 +181,8 @@ window.adminViews.users = async (root, { db, user, notify }) => {
   }
   async function load() {
     const current = ++serial
-    message.textContent = 'Đang tải người dùng…'
+    message.textContent = 'Đang tải danh sách người dùng…'
+    table.hidden=true
     rows.replaceChildren()
     pages.replaceChildren()
     try {
@@ -192,6 +196,7 @@ window.adminViews.users = async (root, { db, user, notify }) => {
       }
       message.textContent = total ? '' : query ? 'Không tìm thấy người dùng phù hợp.' : 'Chưa có người dùng.'
       data.rows.forEach(render)
+      table.hidden=!data.rows.length
       if (!total) return
       pages.append(el('span', (offset + 1) + '–' + (offset + data.rows.length) + ' trong ' + total + ' người dùng', 'muted'))
       if (total <= limit) return
@@ -218,19 +223,26 @@ window.adminViews.users = async (root, { db, user, notify }) => {
   form.onsubmit = e => { e.preventDefault(); filter() }
   form.onreset = e => { e.preventDefault(); search.value = ''; filter(); search.focus() }
   search.oninput = () => { clearTimeout(timer); timer = setTimeout(filter, 320) }
-  try {
-   const {data:{session}}=await db.auth.getSession()
-   if(session?.access_token){
-    const r=await fetch('/api/customers?capability=1',{headers:{Authorization:'Bearer '+session.access_token},cache:'no-store'})
-    if(r.ok)accountWrites=(await r.json()).accountWrites===true
-   }
-  } catch {}
-  addCustomer.disabled=!accountWrites
-  if(!accountWrites){
-   const flag=find('#customer-capability')
-   flag.hidden=false
-   flag.textContent='Thêm và xóa tài khoản chưa bật trên máy chủ. Vẫn có thể xem và sửa tên khách hàng.'
+  function updateDeleteButton(button){
+   const hasOrders=button.dataset.customerDelete==='orders'
+   button.disabled=hasOrders||!accountWrites
+   button.title=hasOrders?'Khách còn đơn mẫu':!accountWrites?'Chưa xác nhận được quyền thêm và xóa':''
   }
-  await load()
+  async function loadCapabilities(){
+   let failure=false
+   try{
+    const {data:{session}}=await db.auth.getSession()
+    if(!session?.access_token)throw Error()
+    const r=await fetch('/api/customers?capability=1',{headers:{Authorization:'Bearer '+session.access_token},cache:'no-store',signal:AbortSignal.timeout?.(10000)})
+    if(!r.ok)throw Error()
+    accountWrites=(await r.json()).accountWrites===true
+   } catch {failure=true}
+   if(!host.isConnected)return
+   addCustomer.disabled=!accountWrites
+   host.querySelectorAll('button[data-customer-delete]').forEach(updateDeleteButton)
+   capabilityStatus.hidden=accountWrites
+   if(!accountWrites)capabilityStatus.textContent=failure?'Chưa kiểm tra được quyền thêm và xóa. Bấm Làm mới để thử lại.':'Máy chủ chưa bật thêm và xóa tài khoản. Vẫn có thể xem và sửa tên.'
+  }
+  await Promise.all([load(),loadCapabilities()])
   if(host.isConnected&&accountWrites&&new URLSearchParams(location.hash.split('?')[1]).get('add')==='1')addCustomer.click()
 }

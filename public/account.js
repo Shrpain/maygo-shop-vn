@@ -89,6 +89,8 @@ ready.then(async({db,user,isAdmin,go})=>{
  if(reg&&!f.elements.namedItem("nickname").value.trim()){note.textContent='Nhập tên hiển thị.';return}
  const internal=email==='admin@admin.com'
  if(internal&&(reg||reset||resend)){note.textContent='Tên đăng nhập nội bộ chỉ dùng để đăng nhập bằng mật khẩu.';return}
+ const destination=internal||new URLSearchParams(location.search).get('admin')==='users'?'/admin#users':'/'
+ window.maygoLoginDestination=destination
  const creds={email:internal?'maygo.admin.8a87948750046670@example.com':email,password:f.elements.namedItem("password")?.value}
  if(reg){
    const r=await fetch('/api/config?registration=1',{cache:'no-store'})
@@ -104,7 +106,7 @@ ready.then(async({db,user,isAdmin,go})=>{
  note.textContent=error.status===429?'Đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau.':error.code==='email_not_confirmed'?'Hãy xác nhận email trước khi đăng nhập.':reg?'Không thể đăng ký. Kiểm tra email và mật khẩu.':reset||resend?'Chưa gửi được email. Vui lòng thử lại.':'Email hoặc mật khẩu chưa đúng.'
  return
  }
- if(data?.session){go('/');return}
+ if(data?.session){go(destination);return}
  if(reg){note.textContent='Chưa hoàn tất đăng ký. Vui lòng thử lại sau.';return}
  verify(email,reset)
  })

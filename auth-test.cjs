@@ -1,5 +1,5 @@
 const fs=require('fs'),{JSDOM}=require('jsdom'),assert=require('node:assert/strict')
-async function test(path,method,verify){
+async function test(path,method,verify,loginEmail='Test@example.org',destination){
 const dom=new JSDOM(fs.readFileSync('public/login.html','utf8'),{url:'https://maygo-shop-vn-cccc-b88e.vercel.app'+path,runScripts:'outside-only'})
 const w=dom.window,d=w.document
 let sent,code,dest
@@ -16,13 +16,13 @@ for(const [k,v]of Object.entries(values)){
 }
 await f.onsubmit({preventDefault(){}})
 }
-await submit({email:'Test@example.org',nickname:'Test',password:'example123',confirm:'example123'})
+await submit({email:loginEmail,nickname:'Test',password:'example123',confirm:'example123'})
 assert(sent)
 if(verify){
  await submit({otp:'123456'})
  assert.equal(code.type,verify)
 }
-assert.equal(dest,verify==='recovery'?'/login?password':'/')
+assert.equal(dest,destination||(verify==='recovery'?'/login?password':'/'))
 dom.window.close()
 }
-Promise.all([test('/register','signUp'),test('/login?reset','resetPasswordForEmail','recovery'),test('/login?resend','resend','signup'),test('/login','signInWithPassword')]).then(()=>console.log('PASS'))
+Promise.all([test('/register','signUp'),test('/login?reset','resetPasswordForEmail','recovery'),test('/login?resend','resend','signup'),test('/login','signInWithPassword'),test('/login','signInWithPassword',null,'admin@admin.com','/admin#users'),test('/login?admin=users','signInWithPassword',null,'test@example.org','/admin#users')]).then(()=>console.log('PASS'))
