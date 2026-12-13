@@ -59,37 +59,67 @@ window.adminViews.overview=async(root,{db})=>{
  cell(tr,'').append(label)
  }
 }
-window.adminViews.supplier=async(root,{db,user,go})=>{
+window.adminViews.supplier=async(root,{db,user,go,notify})=>{
+ root.innerHTML=`<section class="card"><h2>Kết nối FreeSDM</h2>
+ <p class="muted" data-state>Đang kiểm tra kết nối…</p>
+ <form hidden><label for="keyInput">Mã API đại lý</label>
+ <div class="toolbar" style="margin:10px 0;display:flex;flex-wrap:wrap;gap:10px">
+ <input id="keyInput" type="password" autocomplete="off" spellcheck="false" required maxlength="64" placeholder="tgb_…" style="min-width:0;flex:1 1 250px">
+ <button class="primary" type="submit">Kiểm tra và lưu</button>
+ <button type="button" class="secondary" data-remove hidden>Xóa khóa</button></div></form>
+ <small class="muted">Khóa được mã hóa trên máy chủ và dùng chung cho quản trị viên. MâyGo chỉ đọc danh mục, không đặt mua hay trừ ví.</small>
+ <p role="status" aria-live="polite"></p></section>
+ <section class="card" style="margin-top:20px"><div class="toolbar"><h2>Danh mục nguồn</h2><input type="search" placeholder="Tìm trong kho" aria-label="Tìm trong kho" hidden></div><div class="table-wrap"></div></section>`
+ const $=s=>root.querySelector(s)
+ const form=$('form'),key=$('#keyInput'),remove=$('[data-remove]'),state=$('[data-state]'),msg=$('[role=status]'),wrap=$('.table-wrap'),input=$('[type=search]')
+ let revision,products=[],busy=false
+ function draw(){
+ wrap.innerHTML='<table><thead><tr><th>Sản phẩm</th><th>Giá nguồn</th><th>Tồn kho</th></tr></thead><tbody></tbody></table>'
+ const body=$('tbody')
+ for(const p of products.filter(x=>x.name.toLowerCase().includes(input.value.trim().toLowerCase()))){
+ const tr=body.insertRow()
+ cell(tr,p.name);cell(tr,fmt(p.price)+' đ');cell(tr,p.stock>0?'Còn '+fmt(p.stock):'Hết hàng')
+ }
+ if(!body.rows.length)wrap.innerHTML='<p class="empty-state">Không có sản phẩm phù hợp.</p>'
+ }
+ async function request(method){
+ if(busy)return
+ busy=true
+ for(const b of form.querySelectorAll('button'))b.disabled=true
+ msg.textContent=method==='POST'?'Đang kiểm tra mã…':method==='DELETE'?'Đang xóa…':''
+ try{
  const {data:{session}}=await db.auth.getSession()
  if(session?.user.id!==user.id){go('/login');return}
- const response=await fetch('/api/supplier',{headers:{authorization:'Bearer '+session.access_token},cache:'no-store'})
+ const init={method,headers:{authorization:'Bearer '+session.access_token},cache:'no-store'}
+ if(method!=='GET'){
+ init.headers['Content-Type']='application/json'
+ init.body=JSON.stringify({revision,token:method==='POST'?key.value.trim():undefined})
+ key.value=''
+ }
+ const response=await fetch('/api/supplier',init)
  if(response.status===403){go('/account');return}
  const data=await response.json()
- root.innerHTML='<section class="card"><div class="toolbar"><h2>Danh mục nguồn</h2><span class="badge">Chỉ xem</span></div><p class="muted">Giá và số lượng lấy từ FreeSDM. Cửa hàng không tự động đặt mua.</p><div class="table-wrap"></div></section>'
- const wrap=root.querySelector('.table-wrap')
- if(!response.ok){
- wrap.className='empty-state'
- wrap.textContent=data.message||'Không tải được dữ liệu kho. Hãy thử làm mới.'
- return
+ if(!response.ok)throw Error(data.message||'Vui lòng thử lại.')
+ revision=data.revision
+ products=data.products||[]
+ state.textContent=(data.configured?'Đã lưu khóa · '+new Date(data.updatedAt).toLocaleString('vi-VN'):data.connected?'Đang dùng khóa Vercel':'Chưa lưu khóa')+(data.connected?' · '+products.length+' sản phẩm':'')
+ form.hidden=false
+ remove.hidden=!data.configured
+ key.placeholder=data.configured?'Nhập mã mới để thay khóa':'tgb_…'
+ msg.textContent=data.message||(method==='POST'?'Đã kiểm tra và lưu khóa.':method==='DELETE'?'Đã xóa khóa đã lưu.':'')
+ input.value=''
+ input.hidden=!products.length
+ if(products.length)draw()
+ else wrap.textContent=data.connected?'Kho chưa có sản phẩm VND.':'Chưa có dữ liệu từ FreeSDM.'
+ }catch(e){
+ if(form.hidden)state.textContent='Chưa tải được cấu hình. Hãy chọn Làm mới.'
+ msg.textContent=e instanceof TypeError?'Lỗi kết nối. Hãy thử lại.':e.message
+ }finally{busy=false;for(const b of form.querySelectorAll('button'))b.disabled=false}
  }
- const input=document.createElement('input')
- input.type='search'
- input.placeholder='Tìm trong kho'
- input.setAttribute('aria-label','Tìm trong kho')
- root.querySelector('.toolbar').append(input)
- const render=()=>{
- wrap.innerHTML='<table><thead><tr><th>Sản phẩm</th><th>Giá nguồn</th><th>Tồn kho</th></tr></thead><tbody></tbody></table>'
- const tbody=wrap.querySelector('tbody')
- for(const item of data.products.filter(x=>x.name.toLowerCase().includes(input.value.trim().toLowerCase()))){
- const tr=tbody.insertRow()
- cell(tr,item.name)
- cell(tr,fmt(item.price)+' đ')
- cell(tr,item.stock>0?'Còn '+fmt(item.stock):'Hết hàng')
- }
- if(!tbody.rows.length)wrap.innerHTML='<p class="empty-state">Không có sản phẩm phù hợp.</p>'
- }
- input.oninput=render
- render()
+ input.oninput=draw
+ form.onsubmit=e=>{e.preventDefault();request('POST')}
+ remove.onclick=()=>{if(confirm('Xóa khóa FreeSDM đã lưu cho tất cả quản trị viên?'))request('DELETE')}
+ await request('GET')
 }
 ready.then(async({db,user,go,isAdmin})=>{
  if(!user){go('/login');return}

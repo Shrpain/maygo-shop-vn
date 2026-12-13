@@ -5,7 +5,7 @@
   },
   "scripts": {
     "build": "cp node_modules/@supabase/supabase-js/dist/umd/supabase.js public/supabase.js",
-    "test": "node test.cjs && node auth-test.cjs && node callback-test.cjs && node mail-limit-test.cjs && node buttons.cjs",
+    "test": "node supplier-test.cjs && node test.cjs && node auth-test.cjs && node callback-test.cjs && node mail-limit-test.cjs && node buttons.cjs",
     "pretest": "npm run build"
   },
   "name": "maygo-shop-vn",
