@@ -10,6 +10,7 @@ const session={user,access_token:'mock',refresh_token:'test',expires_in:3600,tok
 await p.route('**/*',async r=>{
 const req=r.request(),u=new URL(req.url()),x=u.pathname,body=req.postDataJSON?.bind(req),json=(json,status=200)=>r.fulfill({json,status,headers:{'access-control-allow-origin':'*'}})
 if(u.origin===base){
+if(x==='/api/sync')return json({skip:true})
 if(x==='/api/config')return json({url:'https://example.supabase.co',key:'mock'})
 if(x==='/api/supplier')return admin?json(u.search?{admin:true}:{products:[{name:'Test',price:123,stock:2}]}):json({},403)
 return r.fulfill({path:'public/'+(x==='/'?'index.html':x.slice(1)+(x.includes('.')?'':'.html'))})

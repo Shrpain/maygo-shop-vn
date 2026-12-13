@@ -10,7 +10,7 @@ Dùng Node.js 24 trên Linux. Chạy `npm ci`, sau đó `npm test`. Bộ kiểm 
 
 - Dùng Vercel với Framework Preset Other, Build Command `npm run build` và Output Directory `public`.
 - Khai báo biến theo `.env.example` trên Vercel. Chỉ dùng publishable key cho trình duyệt. Khóa FreeSDM tùy chọn, chỉ lưu trong môi trường máy chủ.
-- Khi tạo cơ sở dữ liệu mới, áp dụng hai tệp SQL trong `supabase/migrations` theo thứ tự. Dự án MâyGo hiện tại đã áp dụng các bảng và hàm này.
+- Khi tạo cơ sở dữ liệu mới, áp dụng các tệp SQL trong `supabase/migrations` theo thứ tự. Dự án MâyGo hiện tại đã áp dụng các bảng và hàm này.
 - Với dự án mới, tạo người dùng qua Supabase Auth. Gán UUID đã xác minh vào `maygo_private.managers(id, alias)` bằng kết nối quản trị và cấu hình cùng UUID trong `MAYGO_ADMIN_ID` hoặc `MAYGO_SECOND_ADMIN_ID`. Không cấp quyền quản trị dựa trên tên hiển thị.
 - Khi đổi tên miền, cập nhật Site URL, Redirect URLs của Supabase và `redirectTo` trong `public/account.js`. Khi đổi tài khoản nội bộ, đồng bộ ánh xạ tên đăng nhập trong `public/account.js` và `public/dashboard.js`.
 - Các trang chính gồm `/`, `/login`, `/register`, `/account` và `/admin`. Kiểm tra quyền quản trị ở cả Supabase và API sau triển khai.
@@ -20,3 +20,9 @@ Biểu tượng dịch vụ được lấy từ Simple Icons v13. Tên và nhãn
 ## FreeSDM
 
 Đặt MAYGO_CONFIG_KEY là chuỗi hex ngẫu nhiên 32 byte (64 ký tự) trong biến nhạy cảm của Vercel. Giữ ổn định khóa này giữa các lần triển khai. Admin nhập mã đại lý tại /admin#supplier. Khóa lưu trong cơ sở dữ liệu được ưu tiên hơn FREESDM_BUYER_KEY. Xóa khóa đã lưu không thu hồi mã tại nhà cung cấp.
+
+## Đồng bộ danh mục
+
+Áp dụng các migration theo số thứ tự. Tạo MAYGO_SYNC_KEY bằng chuỗi ngẫu nhiên 32 byte dạng hex, lưu ở Vercel và đặt sync_hash trong maygo_private.supplier_config bằng SHA-256 dạng hex của chuỗi đó. Không lưu khóa trong Git.
+
+Cửa hàng và trang kho gọi /api/sync. Cơ sở dữ liệu giới hạn đồng bộ thành công mỗi 15 phút. Vercel Cron chạy bổ sung mỗi ngày lúc 00:00 UTC. Các mã nguồn bị thiếu được đánh dấu hết hàng. Giá và tên đã chỉnh thủ công được giữ nếu khác giá trị lần đồng bộ trước. Không tự đặt hàng.

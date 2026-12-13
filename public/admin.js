@@ -67,7 +67,7 @@ window.adminViews.supplier=async(root,{db,user,go,notify})=>{
  <input id="keyInput" type="password" autocomplete="off" spellcheck="false" required maxlength="64" placeholder="tgb_…" style="min-width:0;flex:1 1 250px">
  <button class="primary" type="submit">Kiểm tra và lưu</button>
  <button type="button" class="secondary" data-remove hidden>Xóa khóa</button></div></form>
- <small class="muted">Khóa được mã hóa trên máy chủ và dùng chung cho quản trị viên. MâyGo chỉ đọc danh mục, không đặt mua hay trừ ví.</small>
+ <small class="muted">Khóa được mã hóa trên máy chủ và dùng chung cho quản trị viên. Sản phẩm VND tự cập nhật khi mở cửa hàng, tối đa một lần mỗi 15 phút. Không đặt mua hay trừ ví.</small>
  <p role="status" aria-live="polite"></p></section>
  <section class="card" style="margin-top:20px"><div class="toolbar"><h2>Danh mục nguồn</h2><input type="search" placeholder="Tìm trong kho" aria-label="Tìm trong kho" hidden></div><div class="table-wrap"></div></section>`
  const $=s=>root.querySelector(s)
@@ -109,6 +109,11 @@ window.adminViews.supplier=async(root,{db,user,go,notify})=>{
  msg.textContent=data.message||(method==='POST'?'Đã kiểm tra và lưu khóa.':method==='DELETE'?'Đã xóa khóa đã lưu.':'')
  input.value=''
  input.hidden=!products.length
+ if(data.connected){
+ const sync=await fetch('/api/sync',{cache:'no-store'}).then(r=>r.json()).catch(()=>null)
+ if(sync?.synced!=null)msg.textContent+=' Đã đồng bộ '+sync.synced+' sản phẩm.'
+ else if(!sync?.skip)msg.textContent+=' Chưa đồng bộ được cửa hàng.'
+ }
  if(products.length)draw()
  else wrap.textContent=data.connected?'Kho chưa có sản phẩm VND.':'Chưa có dữ liệu từ FreeSDM.'
  }catch(e){

@@ -1,16 +1,11 @@
-const {randomBytes,createCipheriv,createDecipheriv}=require('node:crypto')
+const {randomBytes,createCipheriv}=require('node:crypto')
 function encrypt(value,key){
  const iv=randomBytes(12)
  const cipher=createCipheriv('aes-256-gcm',key,iv)
  const payload=Buffer.concat([cipher.update(value,'utf8'),cipher.final()])
  return Buffer.concat([iv,cipher.getAuthTag(),payload]).toString('base64')
 }
-function decrypt(value,key){
- const bytes=Buffer.from(value,'base64')
- const cipher=createDecipheriv('aes-256-gcm',key,bytes.subarray(0,12))
- cipher.setAuthTag(bytes.subarray(12,28))
- return Buffer.concat([cipher.update(bytes.subarray(28)),cipher.final()]).toString('utf8')
-}
+const decrypt=require('../lib/decrypt')
 module.exports=async(req,res)=>{
  res.setHeader('Cache-Control','private, no-store')
  const {SUPABASE_URL:url,SUPABASE_PUBLISHABLE_KEY:apikey,MAYGO_CONFIG_KEY:secret,MAYGO_ADMIN_ID:id}=process.env

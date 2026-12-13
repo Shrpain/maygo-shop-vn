@@ -1,9 +1,9 @@
 window.adminViews.products=async(root,{db,notify})=>{
  const categories=['Tất cả danh mục','Giải trí','Công việc','Thiết kế','Học tập']
- const icons={netflix:'Netflix',spotify:'Spotify',openai:'OpenAI',canva:'Canva',youtube:'YouTube',duolingo:'Duolingo',grammarly:'Grammarly',notion:'Notion'}
- const tones={netflix:'#dc1919',spotify:'#159447',openai:'#098875',canva:'#5451ce',youtube:'#ee2020',duolingo:'#57a800',grammarly:'#07856d',notion:'#222'}
+ const icons={muse:'Muse',netflix:'Netflix',spotify:'Spotify',openai:'OpenAI',canva:'Canva',youtube:'YouTube',duolingo:'Duolingo',grammarly:'Grammarly',notion:'Notion'}
+ const tones={muse:'#6236da',netflix:'#dc1919',spotify:'#159447',openai:'#098875',canva:'#5451ce',youtube:'#ee2020',duolingo:'#57a800',grammarly:'#07856d',notion:'#222'}
  const money=n=>n.toLocaleString('vi-VN')+'đ'
- const fields='id,name,icon,category,price,months,active'
+ const fields='id,name,icon,category,price,months,active,source_sku,stock'
  const {data:rows,error}=await db.from('products').select(fields).order('id')
  if(error)throw Error('Chưa tải được sản phẩm.')
  root.innerHTML=`<style>
@@ -63,6 +63,7 @@ window.adminViews.products=async(root,{db,notify})=>{
  f.category.value=row?.category||1
  f.icon.value=row?.icon||'notion'
  f.price.value=row?.price??''
+ f.months.parentElement.hidden=!!row?.source_sku
  f.months.value=row?.months||1
  f.active.checked=row?.active??true
  alertBox.textContent=''
@@ -80,7 +81,7 @@ window.adminViews.products=async(root,{db,notify})=>{
  const badge=text(title,'i','')
  badge.style.cssText='mask:url(/'+icon+'.svg) center/contain no-repeat;background:'+tones[icon]
  text(title,'span',row.name)
- tr.insertCell().textContent=categories[row.category]+' · '+row.months+' tháng'
+ tr.insertCell().textContent=row.source_sku?'FreeSDM · '+row.source_sku+' · Còn '+row.stock:categories[row.category]+' · '+row.months+' tháng'
  tr.insertCell().textContent=money(row.price)
  const status=text(tr.insertCell(),'span',row.active?'Đang bán':'Đã ẩn','badge')
  status.style.cssText=row.active?'background:#e1f8ed;color:#096142':'background:#ebeef6;color:#535571'
