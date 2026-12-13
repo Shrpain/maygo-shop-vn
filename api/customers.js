@@ -4,10 +4,11 @@ function buildHandler(makeClient=createClient,env=process.env){
  return async function handler(req,res){
    res.setHeader('Cache-Control','private, no-store')
    const fail=(status,message)=>res.status(status).json({message})
-   if(!['POST','DELETE'].includes(req.method))return fail(405,'Phương thức không hợp lệ.')
+   const capability=req.method==='GET'&&req.query?.capability==='1'
+   if(!capability&&!['POST','DELETE'].includes(req.method))return fail(405,'Phương thức không hợp lệ.')
    const origin='https://'+req.headers.host
    const token=req.headers.authorization
-   if(req.headers.origin!==origin||!/^application\/json(?:;|$)/i.test(req.headers['content-type']||'')||!/^Bearer [\w.-]+$/i.test(token||''))return fail(403,'Không có quyền.')
+   if((!capability&&(req.headers.origin!==origin||!/^application\/json(?:;|$)/i.test(req.headers['content-type']||'')))||!/^Bearer [\w.-]+$/i.test(token||''))return fail(403,'Không có quyền.')
    const {SUPABASE_URL:url,SUPABASE_PUBLISHABLE_KEY:key,MAYGO_CUSTOMER_ADMIN_KEY:adminKey}=env
    if(!url||!key)return fail(503,'Chưa cấu hình đăng nhập.')
    const auth={persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}
@@ -15,6 +16,7 @@ function buildHandler(makeClient=createClient,env=process.env){
      const asUser=makeClient(url,key,{auth,global:{headers:{Authorization:token}}})
      const permitted=await asUser.rpc(req.method==='DELETE'?'maygo_admin_customer':'maygo_overview',req.method==='DELETE'?{p_id:uuid.test(req.body?.id??'')?req.body.id:null,p_require_no_orders:true}:undefined)
      if(permitted.error||!permitted.data)return fail(403,'Không có quyền, tài khoản được bảo vệ hoặc khách còn đơn mẫu.')
+     if(capability)return res.status(200).json({accountWrites:!!adminKey})
      if(!adminKey)return fail(503,'Chưa bật quản lý tài khoản trong cấu hình máy chủ.')
      const admin=makeClient(url,adminKey,{auth}).auth.admin
      if(req.method==='DELETE'){

@@ -118,3 +118,7 @@ td .badge{white-space:nowrap}
  .layout nav a{font-size:.76rem;flex-direction:column;gap:2px}
  .heading button{min-width:44px}
 }
+
+.record-actions{display:flex;flex-wrap:wrap;gap:6px}
+.record-actions button{width:auto;min-height:44px}
+@media(max-width:720px){.record-actions button{flex:1 0 72px}.record-actions{gap:8px}}

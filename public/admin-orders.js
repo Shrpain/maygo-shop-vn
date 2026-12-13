@@ -42,6 +42,16 @@ window.adminViews.orders=async function orders(root,{db,notify}){
  const initial=new URLSearchParams(location.hash.split('?')[1]).get('status')
  if(Object.hasOwn(labels,initial))filter.value=state=initial
  const customer=row=>row.name||'Khách hàng '+short(row.user_id)
+ async function removeOrder(row, button){
+  if(!window.confirm('Xóa đơn mẫu '+short(row.id)+'? Không thể hoàn tác.'))return
+  button.disabled=true
+  try{
+   const {data,error}=await db.rpc('maygo_admin_order_delete',{p_id:row.id,p_previous:row.status,p_previous_summary:row.items?.summary??''})
+   if(error||data!==true)throw Error()
+   notify('Đã xóa đơn mẫu.');if(card.isConnected)await load()
+  }catch{notify('Chưa xóa được đơn. Hãy tải lại để xem trạng thái mới.')}
+  finally{button.disabled=false}
+ }
  function show(row){
   const dlg=create('dialog')
   dlg.setAttribute('aria-labelledby','order-title')
@@ -126,10 +136,14 @@ window.adminViews.orders=async function orders(root,{db,notify}){
   Object.assign(badge.style,{background,color,whiteSpace:'nowrap'})
   const mark=create('td'),action=create('td')
   mark.append(badge)
-  const open=create('button','Chi tiết','secondary')
-  open.setAttribute('aria-label','Chi tiết đơn '+short(row.id))
+  const open=create('button','Sửa','secondary')
+  open.setAttribute('aria-label','Sửa đơn '+short(row.id))
   open.onclick=()=>show(row)
-  action.append(open)
+  const remove=create('button','Xóa','secondary')
+  remove.setAttribute('aria-label','Xóa đơn '+short(row.id))
+  remove.onclick=()=>removeOrder(row,remove)
+  const buttons=create('div',undefined,'record-actions')
+  buttons.append(open,remove);action.append(buttons)
   tr.append(id,name,create('td',stamp(row.created_at)),mark,action)
   body.append(tr)
  }
@@ -172,4 +186,5 @@ window.adminViews.orders=async function orders(root,{db,notify}){
  prev.onclick=()=>{offset=Math.max(0,offset-20);load()}
  next.onclick=()=>{offset+=20;load()}
  await load()
+ if(card.isConnected&&new URLSearchParams(location.hash.split('?')[1]).get('add')==='1')show(null)
 }

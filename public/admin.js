@@ -32,7 +32,7 @@ const fmt=value=>Number(value??0).toLocaleString('vi-VN')
 window.adminViews.overview=async(root,{db})=>{
  const {data,error}=await db.rpc('maygo_overview')
  if(error||!data)throw new Error()
- root.innerHTML='<div class="metrics"></div><section class="card"><div class="row-between"><h2>Đơn mẫu gần đây</h2><a href="#orders">Xem tất cả</a></div><div class="table-wrap"><table class="recent"><thead><tr><th>Khách hàng</th><th>Mã đơn</th><th>Ngày lưu</th><th>Trạng thái</th></tr></thead><tbody></tbody></table></div></section>'
+ root.innerHTML='<div class="metrics"></div><section class="card" aria-label="Thao tác quản trị"><div class="toolbar admin-shortcuts"><a class="primary" href="#products?add=1">Thêm sản phẩm</a><a class="secondary" href="#orders?add=1">Tạo đơn mẫu</a><a class="secondary" href="#users?add=1">Thêm khách hàng</a></div><p class="muted">Chọn tab hoặc bấm Chi tiết để xem hồ sơ; các nút Sửa và Xóa nằm cạnh từng dòng có thể quản lý.</p></section><section class="card"><div class="row-between"><h2>Đơn mẫu gần đây</h2><a href="#orders">Xem tất cả</a></div><div class="table-wrap"><table class="recent"><thead><tr><th>Khách hàng</th><th>Mã đơn</th><th>Ngày lưu</th><th>Trạng thái</th></tr></thead><tbody></tbody></table></div></section>'
  const metrics=root.querySelector('.metrics')
  for(const [key,title,href] of [['users','Người dùng','users'],['products','Sản phẩm','products'],['orders','Đơn mẫu','orders'],['pending','Chờ xem','orders?status=pending']]){
  const link=document.createElement('a')
@@ -69,7 +69,7 @@ window.adminViews.supplier=async(root,{db,user,go,notify})=>{
  <button type="button" class="secondary" data-remove hidden>Xóa khóa</button></div></form>
  <small class="muted">Khóa được mã hóa trên máy chủ và dùng chung cho quản trị viên. MâyGo chỉ đọc danh mục, không đặt mua hay trừ ví.</small>
  <p role="status" aria-live="polite"></p></section>
- <section class="card" style="margin-top:20px"><div class="toolbar"><h2>Danh mục nguồn</h2><input type="search" placeholder="Tìm trong kho" aria-label="Tìm trong kho" hidden></div><div class="table-wrap"></div></section>`
+ <section class="card" style="margin-top:20px"><div class="toolbar"><h2>Danh mục nguồn · Chỉ đọc</h2><input type="search" placeholder="Tìm trong kho" aria-label="Tìm trong kho" hidden></div><div class="table-wrap"></div></section>`
  const $=s=>root.querySelector(s)
  const form=$('form'),key=$('#keyInput'),remove=$('[data-remove]'),state=$('[data-state]'),msg=$('[role=status]'),wrap=$('.table-wrap'),input=$('[type=search]')
  let revision,products=[],busy=false

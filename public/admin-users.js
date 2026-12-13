@@ -45,6 +45,7 @@ window.adminViews.users = async (root, { db, user, notify }) => {
       <button type="reset" class="secondary">Xóa lọc</button>
       <button type="button" class="secondary" data-add-customer>Thêm khách hàng</button>
     </form>
+    <p id="customer-capability" class="muted" hidden></p>
     <div role="status" aria-live="polite" class="muted"></div>
     <div class="table-wrap" style="overflow-x:auto"><table aria-label="Danh sách người dùng">
       <thead><tr><th>Người dùng</th><th>Vai trò</th><th>Email</th><th>Đơn mẫu</th><th>Ngày tạo</th><th>Thao tác</th></tr></thead>
@@ -56,6 +57,7 @@ window.adminViews.users = async (root, { db, user, notify }) => {
   const form = find('form'), search = find('input'), message = find('[role=status]')
   const rows = find('tbody'), pages = find('.mg-userpages'), dialog = find('dialog')
   const limit = 20
+  let accountWrites=false
   let query = '', offset = 0, serial = 0, timer
   async function call(method,body) {
     const {data:{session}}=await db.auth.getSession()
@@ -81,7 +83,9 @@ window.adminViews.users = async (root, { db, user, notify }) => {
     }
     if(!dialog.open)dialog.showModal()
   }
-  find('[data-add-customer]').onclick=()=>formDialog('Thêm khách hàng',
+  const addCustomer=find('[data-add-customer]')
+  addCustomer.disabled=true
+  addCustomer.onclick=()=>formDialog('Thêm khách hàng',
     '<label>Tên hiển thị<input name="name" maxlength="50" required></label><label>Email<input name="email" type="email" maxlength="254" autocomplete="off" required></label><label>Mật khẩu tạm<input name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></label><p class="muted">Không gửi thư tự động. Chỉ tạo cho khách đồng ý và chia sẻ mật khẩu qua kênh an toàn.</p>',
     async f=>{await call('POST',{name:f.namedItem('name').value,email:f.email.value,password:f.password.value});notify('Đã tạo tài khoản khách hàng.')})
   function removeCustomer(row){
@@ -114,7 +118,7 @@ window.adminViews.users = async (root, { db, user, notify }) => {
       submit.type = 'submit'
       submit.disabled = true
       controls.append(submit)
-      if(!row.orders)controls.append(button('Xóa tài khoản',()=>removeCustomer(row)))
+      if(!row.orders && accountWrites)controls.append(button('Xóa tài khoản',()=>removeCustomer(row)))
       const alert = el('p')
       alert.setAttribute('role', 'alert')
       editor.append(label, alert)
@@ -153,9 +157,19 @@ window.adminViews.users = async (root, { db, user, notify }) => {
     info.append(el('strong', display(row)), el('small', address(row), 'muted'))
     const letter = Array.from((row.name || row.email || '?').trim())[0] || '?'
     person.append(el('span', letter.toUpperCase(), 'mg-initial'), info)
-    const open = button('Chi tiết', () => details(row))
-    open.setAttribute('aria-label', 'Chi tiết ' + address(row))
-    for (const item of [person, el('span', role(row), row.admin ? 'badge' : ''), status(row), row.orders ?? 0, date(row.created_at), open]) {
+    const actions = el('div', null, 'record-actions')
+    const editable=!row.admin && row.id!==user.id
+    const open = button(editable?'Sửa':'Chi tiết', () => details(row))
+    open.setAttribute('aria-label', (editable?'Sửa ':'Chi tiết ')+address(row))
+    actions.append(open)
+    if(editable){
+      const remove=button('Xóa',()=>removeCustomer(row))
+      remove.setAttribute('aria-label','Xóa '+address(row))
+      remove.disabled=!accountWrites||Number(row.orders)>0
+      if(remove.disabled)remove.title=Number(row.orders)>0?'Khách còn đơn mẫu':'Máy chủ chưa bật quyền tạo và xóa tài khoản'
+      actions.append(remove)
+    }
+    for (const item of [person, el('span', role(row), row.admin ? 'badge' : ''), status(row), row.orders ?? 0, date(row.created_at), actions]) {
       const td = el('td')
       td.append(item)
       tr.append(td)
@@ -204,5 +218,19 @@ window.adminViews.users = async (root, { db, user, notify }) => {
   form.onsubmit = e => { e.preventDefault(); filter() }
   form.onreset = e => { e.preventDefault(); search.value = ''; filter(); search.focus() }
   search.oninput = () => { clearTimeout(timer); timer = setTimeout(filter, 320) }
+  try {
+   const {data:{session}}=await db.auth.getSession()
+   if(session?.access_token){
+    const r=await fetch('/api/customers?capability=1',{headers:{Authorization:'Bearer '+session.access_token},cache:'no-store'})
+    if(r.ok)accountWrites=(await r.json()).accountWrites===true
+   }
+  } catch {}
+  addCustomer.disabled=!accountWrites
+  if(!accountWrites){
+   const flag=find('#customer-capability')
+   flag.hidden=false
+   flag.textContent='Thêm và xóa tài khoản chưa bật trên máy chủ. Vẫn có thể xem và sửa tên khách hàng.'
+  }
   await load()
+  if(host.isConnected&&accountWrites&&new URLSearchParams(location.hash.split('?')[1]).get('add')==='1')addCustomer.click()
 }

@@ -139,4 +139,5 @@ window.adminViews.products=async(root,{db,notify})=>{
  }
  input.oninput=group.onchange=state.onchange=draw
  draw()
+ if(new URLSearchParams(location.hash.split('?')[1]).get('add')==='1')edit(null)
 }
