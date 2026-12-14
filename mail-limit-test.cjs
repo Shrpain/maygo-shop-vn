@@ -5,6 +5,7 @@ const w=dom.window,d=w.document
 const limit=async()=>({error:{status:429,code:'over_email_send_rate_limit'}})
 w.ready=Promise.resolve({db:{auth:{signUp:limit,resend:limit,resetPasswordForEmail:limit,signInWithPassword:async()=>({error:{code:'email_not_confirmed'}})}}})
 w.authLinkError=false
+w.fetch=async()=>({ok:true,json:async()=>({directRegistration:true})})
 w.eval(fs.readFileSync('public/account.js','utf8'))
 await new Promise(r=>setImmediate(r))
 const form=d.querySelector('form')

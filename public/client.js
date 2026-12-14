@@ -53,7 +53,7 @@ const ready=fetch('/api/config',{cache:'no-store'}).then(async r=>{
  }
  db.auth.onAuthStateChange((event,current)=>{
  if((current?.user?.id||null)!==(user?.id||null)){
- go(current?(event==='PASSWORD_RECOVERY'||window.resetInProgress?'/login?password':'/'):'/login')
+ go(current?(event==='PASSWORD_RECOVERY'||window.resetInProgress?'/login?password':window.maygoLoginDestination==='/admin#users'?'/admin#users':'/'):'/login')
  }
  })
  window.addEventListener('pagehide',()=>{document.body.style.visibility='hidden'})

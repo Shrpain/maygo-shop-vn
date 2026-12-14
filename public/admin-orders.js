@@ -19,6 +19,7 @@ window.adminViews.orders=async function orders(root,{db,notify}){
    <select aria-label="Lọc trạng thái"><option value="">Tất cả trạng thái</option></select>
    <button type="submit" class="primary">Tìm kiếm</button>
    <button type="reset" class="secondary">Đặt lại</button>
+   <button type="button" class="secondary" data-new-order>Tạo đơn mẫu</button>
   </form>
   <p class="muted">Đây là các đơn mẫu do khách hàng lưu. Đổi trạng thái không thu tiền hay giao hàng.</p>
   <div role="status" aria-live="polite" class="muted"></div>
@@ -41,53 +42,89 @@ window.adminViews.orders=async function orders(root,{db,notify}){
  const initial=new URLSearchParams(location.hash.split('?')[1]).get('status')
  if(Object.hasOwn(labels,initial))filter.value=state=initial
  const customer=row=>row.name||'Khách hàng '+short(row.user_id)
+ async function removeOrder(row, button){
+  if(!window.confirm('Xóa đơn mẫu '+short(row.id)+'? Không thể hoàn tác.'))return
+  button.disabled=true
+  try{
+   const {data,error}=await db.rpc('maygo_admin_order_delete',{p_id:row.id,p_previous:row.status,p_previous_summary:row.items?.summary??''})
+   if(error||data!==true)throw Error()
+   notify('Đã xóa đơn mẫu.');if(card.isConnected)await load()
+  }catch{notify('Chưa xóa được đơn. Hãy tải lại để xem trạng thái mới.')}
+  finally{button.disabled=false}
+ }
  function show(row){
   const dlg=create('dialog')
   dlg.setAttribute('aria-labelledby','order-title')
-  dlg.style.cssText='width:min(500px,94vw);box-sizing:border-box;overflow-wrap:anywhere;padding:24px;max-height:88vh'
+  dlg.style.cssText='width:min(510px,94vw);padding:24px;max-height:88vh;overflow:auto'
   dlg.innerHTML=`<form>
    <h2 id="order-title"></h2><p class="muted"></p>
-   <div style="white-space:pre-wrap;overflow-wrap:anywhere;background:#f6f6fb;border-radius:12px;padding:16px;max-height:33vh;overflow:auto;margin:16px 0"></div>
-   <label for="order-status">Trạng thái đơn mẫu</label>
-   <select id="order-status" style="width:100%;margin-top:6px"></select>
+   <label data-customer>Khách hàng<select name="customer" required></select></label>
+   <label>Nội dung đơn mẫu<textarea name="summary" required maxlength="1800" rows="5" style="width:100%"></textarea></label>
+   <label>Trạng thái đơn mẫu<select name="status" style="width:100%;margin-top:6px"></select></label>
    <p role="alert" style="color:#952745"></p>
    <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
-    <button class="secondary" type="button">Đóng</button>
-    <button class="primary" type="submit" disabled>Lưu trạng thái</button>
-   </div>
-  </form>`
-  const f=dlg.querySelector('form'),select=f.querySelector('select'),error=f.querySelector('[role=alert]')
-  const [close,save]=f.querySelectorAll('button')
-  f.querySelector('h2').textContent='Đơn mẫu '+short(row.id)
-  f.querySelector('p').textContent=customer(row)+' · '+stamp(row.created_at)
-  f.querySelector('div').textContent=String(row.items?.summary||'Không có nội dung đơn.')
+    <button class="secondary" type="button" data-close>Đóng</button>
+    <button class="secondary" type="button" data-remove>Xóa</button>
+    <button class="primary" type="submit">Lưu đơn mẫu</button>
+   </div></form>`
+  const f=dlg.querySelector('form'),select=f.elements.status,error=f.querySelector('[role=alert]')
+  const close=f.querySelector('[data-close]'),remove=f.querySelector('[data-remove]'),save=f.querySelector('[type=submit]')
+  f.querySelector('h2').textContent=row?'Đơn mẫu '+short(row.id):'Tạo đơn mẫu'
+  f.querySelector('p').textContent=row?customer(row)+' · '+stamp(row.created_at):'Đơn mẫu không thu tiền hay giao hàng.'
+  const who=f.elements.customer
+  who.disabled=!!row;who.parentNode.hidden=!!row;remove.hidden=!row
+  f.elements.summary.value=row?.items?.summary??''
   addStates(select)
-  select.value=row.status
-  select.onchange=()=>{save.disabled=select.value===row.status;error.textContent=''}
+  select.value=row?.status??'pending'
+  let busy=false
+  const previous={p_id:row?.id??null,p_previous:row?.status??null,p_previous_summary:row?(row.items?.summary??''):null}
+  function locked(state){busy=state;save.disabled=close.disabled=remove.disabled=state}
+  async function perform(fn,params,success){
+   if(busy)return
+   locked(true);error.textContent=''
+   try{
+     const {data,error:err}=await db.rpc(fn,params)
+     if(err||!data)throw Error()
+     dlg.close();notify(success);if(card.isConnected)await load()
+   }catch{error.textContent='Chưa lưu được. Tải lại danh sách nếu đơn đã thay đổi.'}
+   finally{locked(false)}
+  }
   close.onclick=()=>dlg.close()
   dlg.onclose=()=>dlg.remove()
-  dlg.oncancel=e=>{if(select.disabled)e.preventDefault()}
-  f.onsubmit=async e=>{
+  dlg.oncancel=e=>{if(busy)e.preventDefault()}
+  f.onsubmit=e=>{
    e.preventDefault()
-   if(save.disabled||select.value===row.status)return
-   save.disabled=close.disabled=select.disabled=true
-   save.textContent='Đang lưu…'
-   try{
-    const {data,error:err}=await db.rpc('maygo_order_status',{p_id:row.id,p_status:select.value,p_previous:row.status})
-    if(err||data!==true)throw Error()
-   }catch{
-    error.textContent='Không lưu được thay đổi. Hãy đóng cửa sổ, tìm lại đơn và kiểm tra trạng thái mới nhất.'
-    save.textContent='Thử lại'
-    save.disabled=close.disabled=select.disabled=false
-    return
-   }
-   dlg.close()
-   notify('Đã cập nhật đơn mẫu '+short(row.id))
-   await load()
+   const summary=f.elements.summary.value.trim()
+   if(!summary||(!row&&!who.value)){error.textContent='Chọn khách hàng và nhập nội dung đơn.';return}
+   perform('maygo_admin_order_write',{...previous,p_customer:row?null:who.value,p_status:select.value,p_summary:summary},row?'Đã cập nhật đơn mẫu.':'Đã tạo đơn mẫu.')
   }
+  remove.onclick=()=>{if(row&&window.confirm('Xóa đơn mẫu '+short(row.id)+'? Không thể hoàn tác.'))perform('maygo_admin_order_delete',previous,'Đã xóa đơn mẫu.')}
   card.append(dlg)
   dlg.showModal()
+  if(!row){
+   who.add(new Option('Chọn khách hàng',''))
+   save.disabled=true
+   const lookup=create('input')
+   lookup.placeholder='Tìm tên hoặc email khách hàng';lookup.setAttribute('aria-label','Tìm khách cho đơn mẫu')
+   let version=0
+   const findPeople=async()=>{
+    const key=++version
+    who.replaceChildren(new Option('Đang tìm khách hàng…',''))
+    save.disabled=true
+    try{
+     const {data,error:err}=await db.rpc('maygo_users',{p_search:lookup.value.trim().slice(0,100),p_offset:0})
+     if(key!==version||!dlg.isConnected)return
+     if(err||!Array.isArray(data?.rows))throw Error()
+     who.replaceChildren(new Option('Chọn khách hàng',''))
+     for(const person of data.rows.filter(p=>!p.admin))who.add(new Option(person.name+' · '+(person.email||''), person.id))
+     save.disabled=false
+    }catch{if(key===version&&dlg.isConnected){who.replaceChildren(new Option('Chưa tải được khách',''));error.textContent='Hãy thử tìm lại.'}}
+   }
+   const lookupButton=create('button','Tìm khách','secondary');lookupButton.type='button';lookupButton.onclick=findPeople
+   who.before(lookup,lookupButton);findPeople()
+  }
  }
+ get('[data-new-order]').onclick=()=>show(null)
  function draw(row){
   const tr=create('tr')
   const id=create('td',short(row.id))
@@ -99,10 +136,14 @@ window.adminViews.orders=async function orders(root,{db,notify}){
   Object.assign(badge.style,{background,color,whiteSpace:'nowrap'})
   const mark=create('td'),action=create('td')
   mark.append(badge)
-  const open=create('button','Chi tiết','secondary')
-  open.setAttribute('aria-label','Chi tiết đơn '+short(row.id))
+  const open=create('button','Sửa','secondary')
+  open.setAttribute('aria-label','Sửa đơn '+short(row.id))
   open.onclick=()=>show(row)
-  action.append(open)
+  const remove=create('button','Xóa','secondary')
+  remove.setAttribute('aria-label','Xóa đơn '+short(row.id))
+  remove.onclick=()=>removeOrder(row,remove)
+  const buttons=create('div',undefined,'record-actions')
+  buttons.append(open,remove);action.append(buttons)
   tr.append(id,name,create('td',stamp(row.created_at)),mark,action)
   body.append(tr)
  }
@@ -145,4 +186,5 @@ window.adminViews.orders=async function orders(root,{db,notify}){
  prev.onclick=()=>{offset=Math.max(0,offset-20);load()}
  next.onclick=()=>{offset+=20;load()}
  await load()
+ if(card.isConnected&&new URLSearchParams(location.hash.split('?')[1]).get('add')==='1')show(null)
 }

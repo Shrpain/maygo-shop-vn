@@ -26,3 +26,9 @@ Biểu tượng dịch vụ được lấy từ Simple Icons v13. Tên và nhãn
 Áp dụng các migration theo số thứ tự. Tạo MAYGO_SYNC_KEY bằng chuỗi ngẫu nhiên 32 byte dạng hex, lưu ở Vercel và đặt sync_hash trong maygo_private.supplier_config bằng SHA-256 dạng hex của chuỗi đó. Không lưu khóa trong Git.
 
 Cửa hàng và trang kho gọi /api/sync. Cơ sở dữ liệu giới hạn đồng bộ thành công mỗi 15 phút. Vercel Cron chạy bổ sung mỗi ngày lúc 00:00 UTC. Các mã nguồn bị thiếu được đánh dấu hết hàng. Giá và tên đã chỉnh thủ công được giữ nếu khác giá trị lần đồng bộ trước. Không tự đặt hàng.
+
+## CRUD quản trị
+- Sản phẩm: thêm, xem, sửa, ẩn/hiện, xóa. Xóa sản phẩm gỡ mục đó khỏi giỏ nhưng giữ nguyên ảnh chụp nội dung đơn mẫu cũ.
+- Đơn mẫu: tạo cho khách đã có tài khoản, xem, chỉnh nội dung/trạng thái, xóa có xác nhận. Không gọi nhà cung cấp hay thu tiền.
+- Khách hàng: xem và sửa tên. Thêm/gỡ tài khoản qua Supabase Auth Admin API; chạy qua Supabase Edge Function `maygo-customers`, sử dụng khóa quản trị do Supabase cấp sẵn trong môi trường hàm; Vercel chỉ chuyển JWT của người dùng. Giữ xác minh JWT ở gateway. Không được phép xóa quản trị viên hay khách còn đơn mẫu. Gỡ tài khoản là thao tác không thể khôi phục bằng giao diện.
+- Tạo môi trường mới theo thứ tự file migration. Trên production, đối chiếu lịch sử theo tên `maygo_admin_crud`, `maygo_admin_categories` và `maygo_auto_catalog` trước khi triển khai; không chạy lại các migration đã áp dụng. Chạy `npm run test:admin` để kiểm tra CRUD, tài khoản không phải admin và chặn dữ liệu đã thay đổi.
